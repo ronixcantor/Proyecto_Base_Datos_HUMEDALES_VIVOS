@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HumedalesVivos</title>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+  <div id="root">
+    <div class="min-h-screen flex items-center justify-center bg-gray-50">
+      <div class="text-center">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-[#1A7A5E] mx-auto mb-4"></div>
+        <p class="text-gray-600">Cargando HumedalesVivos...</p>
+      </div>
+    </div>
+  </div>
+  <script crossorigin src="https://unpkg.com/react@17/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@17/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script type="text/babel">
+    try {
+      const { useState, useEffect } = React;
+
+      const API_URL = 'http://localhost:5000/api';
+
+      const FALLBACK_WETLANDS = [
+        { id: 1, name: 'Torca y Guaymaral', status: 'good', areaHa: '43.3 ha', latitude: 4.7921, longitude: -74.0396, district: 'Usaquen/Suba', wetlandType: 'Lagunar', description: 'Humedal de especial importancia en el norte de Bogotá. Alberga diversas comunidades de aves migratorias y nativas.', fullDescription: 'El complejo Torca y Guaymaral es uno de los humedales más accesibles para la educación ambiental en Bogotá. Cuenta con más de 150 especies de aves registradas.', biodiversity: 'Tingua Bogotana, patos migratorios, garzas, cormoranes, martín pescador', threats: 'Presión urbanística, contaminación por escorrentía', imageUrl: 'assets/torca_y_guaymaral.webp' },
+        { id: 2, name: 'La Conejera', status: 'good', areaHa: '58.9 ha', latitude: 4.7619, longitude: -74.1038, district: 'Suba', wetlandType: 'Lagunar', description: 'Uno de los humedales mejor conservados de Bogotá. Vital para la Tingua Bogotana, especie endémica críticamente amenazada.', fullDescription: 'La Conejera alberga uno de los ecosistemas más importantes de la sabana bogotana. Mantiene poblaciones viables de especies endémicas en peligro.', biodiversity: 'Tingua Bogotana, Pato Turrio, garzas, juncos, carrizos', threats: 'Presión urbana, contaminación por lixiviados, sedimentación', imageUrl: 'assets/la_conejera.webp' },
+        { id: 3, name: 'Cordoba', status: 'good', areaHa: '40.5 ha', latitude: 4.7041, longitude: -74.0660, district: 'Suba', wetlandType: 'Lagunar', description: 'Destacado por su bosque nativo bien conservado y la participación activa de la comunidad.', fullDescription: 'Córdoba cuenta con uno de los bosques nativos mejor conservados de Bogotá, protegido mediante iniciativas de voluntariado comunitario.', biodiversity: 'Tinguas, patos, garzas, plantas acuáticas, libélulas', threats: 'Presión del crecimiento urbano, basuras, sedimentación', imageUrl: 'assets/cordoba.webp' },
+        { id: 4, name: 'Juan Amarillo (Tibabuyes)', status: 'threatened', areaHa: '222.5 ha', latitude: 4.7203, longitude: -74.0981, district: 'Suba/Engativa', wetlandType: 'Lagunar', description: 'El humedal más grande de Bogotá. Actualmente enfrenta desafíos por vertimientos ilegales.', fullDescription: 'Juan Amarillo es el humedal más extenso del Distrito Capital con 222.5 hectáreas. Importante regulador hídrico de la ciudad.', biodiversity: 'Patos, garzas, tinguas, aves migratorias, peces nativos', threats: 'Vertimientos domésticos e industriales, invasión de ronda, sedimentación', imageUrl: 'assets/juan_amarillo.webp' },
+        { id: 5, name: 'Jaboque', status: 'critical', areaHa: '148 ha', latitude: 4.7247, longitude: -74.1436, district: 'Engativa', wetlandType: 'Lagunar', description: 'Gran importancia arqueológica (monolitos muiscas). Amenazado gravemente por contaminación.', fullDescription: 'Jaboque tiene un valor histórico excepcional asociado a la cosmología muisca. Hoy enfrenta una crisis de contaminación por aguas residuales.', biodiversity: 'Gavilán, patos, tinguas, peces nativos, invertebrados acuáticos, ranas', threats: 'Contaminación severa, invasión de ronda, reducción del espejo de agua', imageUrl: 'assets/jaboque.webp' },
+        { id: 6, name: 'Santa Maria del Lago', status: 'good', areaHa: '10.8 ha', latitude: 4.6949, longitude: -74.0941, district: 'Engativa', wetlandType: 'Lagunar', description: 'Cuerpo de agua altamente recuperado, sirve como aula ambiental para la comunidad.', fullDescription: 'Un ejemplo exitoso de recuperación ambiental mediante programas de educación y restauración ciudadana.', biodiversity: 'Patos, garzas, tinguas, especies de plantas acuáticas, plantas emergentes', threats: 'Sedimentación, basuras flotantes, eutrofización', imageUrl: 'assets/santa_maria_del_lago.webp' },
+        { id: 7, name: 'El Salitre', status: 'good', areaHa: '20.1 ha', latitude: 4.6674, longitude: -74.0878, district: 'Barrios Unidos', wetlandType: 'Lagunar', description: 'Humedal estratégico en el centro de Bogotá. Importante para la migración de aves y la regulación hídrica.', fullDescription: 'El Salitre se ha recuperado gracias a proyectos de restauración. Sirve como pulmón verde urbano en el corazón de la ciudad.', biodiversity: 'Garzas, patos, tinguas, cormoranes, flora acuática diversa', threats: 'Contaminación por escorrentía urbana, presión de densificación', imageUrl: 'assets/el_salitre.webp' },
+        { id: 8, name: 'Capellania', status: 'threatened', areaHa: '13.6 ha', latitude: 4.6749, longitude: -74.1307, district: 'Fontibon', wetlandType: 'Lagunar', description: 'Humedal en activa recuperación. Importante para las especies migratorias de la región.', fullDescription: 'Capellanía está en recuperación mediante iniciativas de restauración. Alberga importantes especies de aves migratorias.', biodiversity: 'Patos migratorios, garzas, tinguas, invertebrados acuáticos', threats: 'Fragmentación, contaminación, especies invasoras', imageUrl: 'assets/capellania.webp' },
+        { id: 9, name: 'Meandro del Say', status: 'critical', areaHa: '41.8 ha', latitude: 4.6769, longitude: -74.1644, district: 'Fontibon/Funza', wetlandType: 'Lagunar', description: 'Complejo humedal-bosque en estado crítico. Requiere restauración urgente.', fullDescription: 'Meandro del Say ha experimentado una degradación considerable por vertimientos ilegales y fragmentación del territorio.', biodiversity: 'Patos, garzas, tinguas, plantas nativas, insectos acuáticos', threats: 'Contaminación severa, fragmentación, invasión urbana', imageUrl: 'assets/meandro_del_say.webp' },
+        { id: 10, name: 'Hyntiba - El Escritorio', status: 'good', areaHa: '9.2 ha', latitude: 4.7026, longitude: -74.1699, district: 'Fontibon', wetlandType: 'Lagunar', description: 'Humedal pequeño pero importante que alberga comunidades de aves especializadas.', fullDescription: 'Humedal de menor tamaño pero ecológicamente significativo. Refugio para aves especializadas en hábitats de humedal.', biodiversity: 'Tinguas, patos, garzas, plantas acuáticas nativas', threats: 'Sedimentación, presión agrícola circundante', imageUrl: 'assets/hyntiba.webp' },
+        { id: 11, name: 'El Burro', status: 'critical', areaHa: '18.8 ha', latitude: 4.6440, longitude: -74.1505, district: 'Kennedy', wetlandType: 'Lagunar', description: 'Fragmentado por vías y construcciones. En proceso crítico de restauración ecológica.', fullDescription: 'El Burro ha perdido más del 70% de su área original. Actualmente se encuentra bajo un plan de restauración.', biodiversity: 'Tinguas, patos, garzas, insectos acuáticos, pequeños mamíferos', threats: 'Fragmentación, contaminación, deforestación circundante', imageUrl: 'assets/el_burro.webp' },
+        { id: 12, name: 'La Vaca', status: 'critical', areaHa: '16.5 ha', latitude: 4.6271, longitude: -74.1593, district: 'Kennedy', wetlandType: 'Lagunar', description: 'Humedal en estado crítico. Altamente fragmentado y contaminado.', fullDescription: 'La Vaca requiere intervenciones urgentes de restauración y protección para recuperar sus funciones ecológicas.', biodiversity: 'Patos residentes, garzas, invertebrados acuáticos resistentes', threats: 'Contaminación severa, fragmentación extrema, invasión urbana', imageUrl: 'assets/la_vaca.webp' },
+        { id: 13, name: 'Techo', status: 'threatened', areaHa: '11.4 ha', latitude: 4.6446, longitude: -74.1408, district: 'Kennedy', wetlandType: 'Lagunar', description: 'Humedal pequeño pero importante. En proceso de consolidación ambiental.', fullDescription: 'Techo mantiene sus funciones ecológicas a pesar de la presión urbana. Sirve como corredor biológico en Kennedy.', biodiversity: 'Patos, garzas, tinguas, flora nativa, insectos acuáticos', threats: 'Presión urbana, contaminación, especies invasoras', imageUrl: 'assets/techo.webp' },
+        { id: 14, name: 'Tingua Azul', status: 'critical', areaHa: '53.0 ha', latitude: 4.6062, longitude: -74.1584, district: 'Kennedy/Bosa', wetlandType: 'Lagunar', description: 'Importante humedal en el sur de Bogotá. Actualmente en estado crítico.', fullDescription: 'Tingua Azul ha sido incluido en programas prioritarios de restauración ambiental del Distrito.', biodiversity: 'Tinguas, patos, garzas, invertebrados acuáticos, plantas emergentes', threats: 'Contaminación severa, fragmentación, invasión urbana', imageUrl: 'assets/tingua_azul.webp' },
+        { id: 15, name: 'Tibanica', status: 'critical', areaHa: '51.0 ha', latitude: 4.6026, longitude: -74.2044, district: 'Bosa/Soacha', wetlandType: 'Lagunar', description: 'Extenso complejo humedal-bosque en estado crítico.', fullDescription: 'Tibanica enfrenta una crisis ambiental por vertimientos industriales y domésticos sin tratar.', biodiversity: 'Patos, garzas, tinguas, especies de transición bosque-humedal', threats: 'Contaminación industrial severa, vertimientos domésticos, fragmentación', imageUrl: 'assets/tibanica.webp' },
+        { id: 16, name: 'La Isla', status: 'threatened', areaHa: '21.8 ha', latitude: 4.6184, longitude: -74.2131, district: 'Bosa', wetlandType: 'Lagunar', description: 'Humedal en proceso de recuperación. Importante refugio para la biodiversidad local.', fullDescription: 'La Isla está bajo supervisión y restauración activa. Un importante refugio de biodiversidad en la zona sur de Bogotá.', biodiversity: 'Patos, garzas, invertebrados acuáticos, flora acuática nativa', threats: 'Presión urbana, contaminación por escorrentía, invasión de ronda', imageUrl: 'assets/la_isla.webp' },
+        { id: 17, name: 'Tunjo - La Libelula', status: 'critical', areaHa: '44.0 ha', latitude: 4.5758, longitude: -74.1424, district: 'Tunjuelito/Ciudad Bolivar', wetlandType: 'Lagunar', description: 'Importante humedal del sur en estado crítico. Bajo presión de vertimientos ilegales.', fullDescription: 'Tunjo enfrenta una grave crisis ambiental por aguas residuales industriales y domésticas sin tratar.', biodiversity: 'Patos, garzas, tinguas, invertebrados acuáticos, especies adaptadas a contaminación', threats: 'Contaminación severa por vertimientos ilegales, presión urbana, fragmentación', imageUrl: 'assets/tunjo.webp' }
+      ];
+
+      const FALLBACK_SPECIES = [
+        { id: 1, commonName: 'Tingua Bogotana', scientificName: 'Rallus semiplumbeus', type: 'fauna', conservationStatus: 'En Peligro Crítico (Endémica)', description: 'Ave acuática endémica de la sabana de Bogotá, clasificada en Peligro Crítico por la UICN. Mide entre 23 y 28 cm. Su plumaje es gris pizarra con flancos barrados en blanco y negro. Se alimenta de insectos, crustáceos y pequeños peces que encuentra en los juncos. Construye su nido oculto entre la vegetación emergente. Su población se estima en menos de 1.000 individuos maduros. Es el ave símbolo de la conservación de los humedales bogotanos.', imageUrl: 'assets/tingua_bogotana.webp', isEndangered: true },
+        { id: 2, commonName: 'Pato Turrio', scientificName: 'Oxyura jamaicensis', type: 'fauna', conservationStatus: 'Preocupación Menor', description: 'Pato buceador de pequeño tamaño, también llamado pato volcanero. El macho en época reproductiva luce un llamativo pico celeste brillante, cola erecta y plumaje castaño rojizo. Se zambulle hasta 3 metros de profundidad para capturar insectos acuáticos, larvas y vegetación sumergida. En Colombia se encuentra desde los 2.000 hasta los 3.800 metros de altitud. Es un indicador de calidad del agua por su sensibilidad a la contaminación orgánica.', imageUrl: 'assets/pato_turrio.webp', isEndangered: false },
+        { id: 3, commonName: 'Garza Real', scientificName: 'Ardea cinerea', type: 'fauna', conservationStatus: 'Preocupación Menor', description: 'Gran garza de hasta 98 cm de longitud y 175 cm de envergadura alar. Su plumaje es gris azulado con la cabeza blanca y un penacho negro. Caza inmóvil a orillas del agua esperando a su presa con paciencia. Anida en colonias llamadas garzales. Puede vivir hasta 25 años en libertad. En los humedales bogotanos es el ave más fácilmente observable y es considerada un bioindicador de ecosistemas acuáticos saludables.', imageUrl: 'assets/garza_real.webp', isEndangered: false },
+        { id: 4, commonName: 'Aguilucho Bogotano', scientificName: 'Buteo regalis', type: 'fauna', conservationStatus: 'Vulnerable', description: 'Ave rapaz de tamaño mediano que habita los bordes de humedales y pastizales de la sabana bogotana. Mide entre 50 y 60 cm con alas largas y cola redondeada. Se alimenta de roedores, lagartijas, ranas e insectos grandes. Realiza vuelos circulares lentos sobre el agua para detectar presas. Su presencia indica que la cadena trófica funciona correctamente. Está catalogado como Vulnerable por la reducción de su hábitat en la sabana.', imageUrl: 'assets/aguilucho.webp', isEndangered: true },
+        { id: 5, commonName: 'Junco (Caña Brava)', scientificName: 'Schoenoplectus californicus', type: 'flora', conservationStatus: 'Común', description: 'Planta emergente fundamental de los humedales altoandinos, alcanza hasta 3 metros de altura. Sus tallos cilíndricos forman juncales que sirven de refugio y sitio de anidación para la Tingua Bogotana. Sus raíces actúan como filtros naturales reteniendo sedimentos y absorbiendo metales pesados. El pueblo Muisca utilizaba sus tallos para elaborar esteras y cestos. Es la especie vegetal más importante para la conservación de aves acuáticas en Bogotá.', imageUrl: 'assets/junco.webp', isEndangered: false },
+        { id: 6, commonName: 'Buchón de Agua', scientificName: 'Eichhornia crassipes', type: 'flora', conservationStatus: 'Invasora', description: 'Planta acuática flotante considerada una de las 100 peores especies invasoras del mundo. Sus flores son violetas y llamativas, pero en condiciones de eutrofización puede duplicar su biomasa en dos semanas. Forma tapetes que bloquean la luz solar, reducen el oxígeno y desplazan la vegetación nativa. En densidades controladas sirve como refugio de peces juveniles y filtra nutrientes. Es un indicador de exceso de contaminación orgánica en el agua.', imageUrl: 'assets/buchon_de_agua.webp', isEndangered: false },
+        { id: 7, commonName: 'Totora', scientificName: 'Typha latifolia', type: 'flora', conservationStatus: 'Común', description: 'Planta emergente robusta que alcanza hasta 2.5 metros de altura. Sus espigas cilíndricas café oscuro son características. Los totorales actúan como zonas de amortiguación contra inundaciones y hábitat clave para aves e insectos. Sus rizomas son comestibles y ricos en almidón. El pueblo Muisca y comunidades andinas usaban sus hojas para tejidos y balsas. Tiene gran capacidad de fitorremediación, absorbiendo nitrógeno y fósforo de aguas contaminadas.', imageUrl: 'assets/totora.webp', isEndangered: false },
+        { id: 8, commonName: 'Zambullidor Andino', scientificName: 'Podiceps andinus', type: 'fauna', conservationStatus: 'En Peligro', description: 'Ave acuática especializada en natación y buceo. Carece de plumas en la cola y tiene pies lobulados, adaptación única para nadar. En Colombia está clasificada En Peligro por la UICN. Se alimenta exclusivamente de peces pequeños y crustáceos capturados buceando. Es extremadamente sensible a la turbidez y contaminación del agua. Su subespecie bogotensis es endémica de la sabana de Bogotá. La degradación de los humedales ha reducido drásticamente su población en las últimas décadas.', imageUrl: 'assets/zambullidor.webp', isEndangered: true }
+      ];
+
+      const statusLabel = (status) => status === 'good' ? 'Conservado' : status === 'threatened' ? 'Amenazado' : 'Critico';
+      const statusColor = (status) => status === 'good' ? 'bg-[#2E9E6B]' : status === 'threatened' ? 'bg-[#F5A623]' : 'bg-[#E05A5A]';
+
+      const Navbar = ({ currentView, setCurrentView, isMobileMenuOpen, setIsMobileMenuOpen, isLoggedIn, setIsLoggedIn, userName }) => {
+        const NavLink = ({ view, label }) => (
+          <button
+            onClick={() => { setCurrentView(view); setIsMobileMenuOpen(false); }}
+            className={`text-sm font-semibold transition-colors border-b-2 py-5 ${currentView === view ? 'text-[#1A7A5E] border-[#1A7A5E]' : 'text-gray-600 border-transparent hover:text-[#1A7A5E] hover:border-gray-200'}`}
+          >
+            {label}
+          </button>
+        );
+
+        return (
+          <nav className="sticky top-0 z-50 w-full bg-white shadow-sm border-b border-gray-100">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="flex justify-between items-center h-16">
+                <div className="flex items-center cursor-pointer" onClick={() => setCurrentView('home')}>
+                  <span className="text-2xl font-black text-[#1A7A5E]">🍃</span>
+                  <span className="ml-2 text-xl font-bold text-[#1A7A5E] hidden sm:block">HumedalesVivos</span>
+                </div>
+
+                <div className="hidden md:flex space-x-6 items-center h-full">
+                  <NavLink view="map" label="Mapa" />
+                  <NavLink view="wetlands" label="Humedales" />
+                  <NavLink view="florafauna" label="Flora y Fauna" />
+                  <NavLink view="report" label="Reportar" />
+                  {isLoggedIn ? (
+                    <div className="flex items-center gap-4">
+                      <button onClick={() => setCurrentView('myreports')} className="text-sm font-semibold text-gray-600 hover:text-[#1A7A5E] border-b-2 border-transparent hover:border-gray-200 py-5">
+                        Mis Reportes
+                      </button>
+                      <span className="text-sm text-gray-600">{userName}</span>
+                      <button
+                        onClick={() => { setIsLoggedIn(false); localStorage.removeItem('user'); setCurrentView('home'); }}
+                        className="bg-red-500 text-white px-5 py-2 rounded-full font-medium hover:bg-red-600 transition-all shadow-md">
+                        Salir
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => setCurrentView('login')}
+                      className="bg-[#E8731F] text-gray-600 px-5 py-2 rounded-full font-bold hover:bg-[#C55A0E] ml-4 transition-all shadow-md border border-[#D45C15]">
+                      Iniciar Sesion
+                    </button>
+                  )}
+                </div>
+
+                <div className="md:hidden flex items-center">
+                  <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)} className="text-gray-600 p-2 font-bold text-xl">
+                    {isMobileMenuOpen ? 'X' : '='}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {isMobileMenuOpen && (
+              <div className="md:hidden bg-white border-b border-gray-100 px-4 py-4 space-y-4 shadow-lg absolute w-full z-50">
+                {[['map', 'Mapa'], ['wetlands', 'Humedales'], ['florafauna', 'Flora y Fauna'], ['report', 'Reportar']].map(([view, label]) => (
+                  <button key={view} onClick={() => { setCurrentView(view); setIsMobileMenuOpen(false); }}
+                    className="block w-full text-left font-semibold text-gray-700 p-2 hover:bg-gray-50 rounded">
+                    {label}
+                  </button>
+                ))}
+                {isLoggedIn && (
+                  <button onClick={() => { setCurrentView('myreports'); setIsMobileMenuOpen(false); }}
+                    className="block w-full text-left font-semibold text-gray-700 p-2 hover:bg-gray-50 rounded">
+                    Mis Reportes
+                  </button>
+                )}
+                {isLoggedIn ? (
+                  <button onClick={() => { setIsLoggedIn(false); localStorage.removeItem('user'); setIsMobileMenuOpen(false); setCurrentView('home'); }}
+                    className="w-full bg-red-500 text-white px-5 py-3 rounded-full font-medium shadow-md">
+                    Salir
+                  </button>
+                ) : (
+                  <button onClick={() => { setCurrentView('login'); setIsMobileMenuOpen(false); }}
+                    className="w-full bg-[#E8731F] text-gray-900 px-5 py-3 rounded-full font-bold shadow-md hover:bg-[#C55A0E] border border-[#D45C15]">
+                    Iniciar Sesion
+                  </button>
+                )}
+              </div>
+            )}
+          </nav>
+        );
+      };
+
+      const Footer = ({ setCurrentView }) => (
+        <footer className="bg-gray-900 text-white py-12 mt-auto">
+          <div className="max-w-7xl mx-auto px-4 grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div>
+              <div className="flex items-center mb-4">
+                <span className="text-xl font-black text-[#2E9E6B]">HV</span>
+                <span className="ml-2 text-lg font-bold">HumedalesVivos</span>
+              </div>
+              <p className="text-gray-400 text-sm">Plataforma de ciencia ciudadana y educacion ambiental para la conservacion de la sabana de Bogota.</p>
+            </div>
+            <div>
+              <h4 className="font-bold mb-4">Modulos</h4>
+              <ul className="space-y-2 text-gray-400 text-sm">
+                <li onClick={() => setCurrentView('wetlands')} className="hover:text-white cursor-pointer transition-colors">Directorio de Humedales</li>
+                <li onClick={() => setCurrentView('map')} className="hover:text-white cursor-pointer transition-colors">Mapa Interactivo</li>
+                <li onClick={() => setCurrentView('report')} className="hover:text-white cursor-pointer transition-colors">Reportes Ciudadanos</li>
+                <li onClick={() => setCurrentView('florafauna')} className="hover:text-white cursor-pointer transition-colors">Flora y Fauna</li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="font-bold mb-4">Universidad de San Buenaventura</h4>
+              <p className="text-gray-400 text-sm">Ingenieria Multimedia<br /><br />Desarrollado por:<br />Andres Moreno<br />Ronald Cantor<br />Angela Ramos</p>
+            </div>
+          </div>
+        </footer>
+      );
+
+      const LandingPage = ({ setCurrentView }) => (
+        <div className="animate-fade-in">
+          <div className="relative bg-gray-900 h-[85vh] min-h-[600px] flex items-center">
+            <div className="absolute inset-0 bg-cover bg-center bg-no-repeat opacity-50"
+              style={{ backgroundImage: "url('https://images.unsplash.com/photo-1542224566-6e85f2e6772f?auto=format&fit=crop&w=2000&q=80')" }} />
+            <div className="absolute inset-0 bg-gradient-to-r from-gray-900 via-gray-900/70 to-transparent" />
+            <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center md:text-left w-full">
+              <span className="inline-flex items-center px-4 py-1 rounded-full text-sm font-bold tracking-wider mb-6 bg-red-500 text-white shadow-lg">
+                ! ALERTA GLOBAL
+              </span>
+              <h1 className="text-5xl md:text-7xl font-extrabold text-white tracking-tight mb-6 max-w-4xl leading-tight">
+                El 35% de los humedales del mundo han <span className="text-[#F5A623]">desaparecido</span>
+              </h1>
+              <p className="text-xl md:text-2xl text-gray-200 mb-10 max-w-2xl font-light">
+                Unete a la red ciudadana que protege los ecosistemas mas biodiversos de Bogota. Explora, aprende y toma accion.
+              </p>
+              <div className="flex flex-col sm:flex-row gap-4 justify-center md:justify-start">
+                <button onClick={() => setCurrentView('map')}
+                  className="bg-[#1A7A5E] text-white px-8 py-4 rounded-full font-bold text-lg hover:bg-[#2E9E6B] transition-all shadow-lg flex items-center justify-center">
+                  Explorar el Mapa
+                </button>
+                <button onClick={() => setCurrentView('wetlands')}
+                  className="bg-white/10 backdrop-blur-md border-2 border-white text-white px-8 py-4 rounded-full font-bold text-lg hover:bg-white hover:text-[#1A7A5E] transition-all shadow-lg flex items-center justify-center">
+                  Conocer Humedales
+                </button>
+              </div>
+            </div>
+          </div>
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 -mt-16 relative z-20">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="bg-white p-8 rounded-2xl shadow-xl border-b-4 border-[#1A7A5E] flex flex-col items-center text-center transform hover:-translate-y-2 transition-transform">
+                <h3 className="text-4xl font-black mb-2 text-[#1A7A5E]">17</h3>
+                <p className="text-gray-600 font-medium">Humedales reconocidos en el Distrito Capital</p>
+              </div>
+              <div className="bg-white p-8 rounded-2xl shadow-xl border-b-4 border-[#F5A623] flex flex-col items-center text-center transform hover:-translate-y-2 transition-transform">
+                <h3 className="text-4xl font-black mb-2 text-[#F5A623]">40%</h3>
+                <p className="text-gray-600 font-medium">De especies mundiales dependen de estos habitats</p>
+              </div>
+              <div className="bg-white p-8 rounded-2xl shadow-xl border-b-4 border-[#E05A5A] flex flex-col items-center text-center transform hover:-translate-y-2 transition-transform">
+                <h3 className="text-4xl font-black mb-2 text-[#E05A5A]">3x</h3>
+                <p className="text-gray-600 font-medium">Ritmo de perdida superior al de los bosques</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+
+      const WetlandsGallery = ({ wetlands, setCurrentView, initialWetland, setSelectedWetlandFromMap }) => {
+        const [selectedWetland, setSelectedWetland] = useState(initialWetland);
+
+        useEffect(() => {
+          if (initialWetland) setSelectedWetland(initialWetland);
+        }, [initialWetland]);
+
+        return (
+          <>
+            {!selectedWetland ? (
+              <div className="bg-gray-50 min-h-screen py-12 animate-fade-in">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                  <div className="text-center mb-12">
+                    <h1 className="text-4xl font-extrabold text-[#1A7A5E] mb-4">Directorio de Humedales</h1>
+                    <p className="text-xl text-gray-600 max-w-3xl mx-auto">Explora los ecosistemas de la sabana de Bogota, conoce su estado de conservacion y las amenazas que enfrentan.</p>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    {wetlands.map(w => (
+                      <div key={w.id} className="bg-white rounded-3xl overflow-hidden shadow-lg border border-gray-100 hover:shadow-2xl transition-all duration-300 group cursor-pointer" onClick={() => setSelectedWetland(w)}>
+                        <div className="relative h-56 overflow-hidden bg-gray-200">
+                          <img src={w.imageUrl} alt={w.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                            onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1542224566-6e85f2e6772f?auto=format&fit=crop&w=800&q=80'; }} />
+                          <div className="absolute top-4 right-4">
+                            <span className={`px-4 py-1.5 rounded-full text-xs font-bold text-white shadow-md flex items-center gap-1 ${statusColor(w.status)}`}>
+                              <span className="w-2 h-2 bg-white rounded-full animate-pulse"></span>
+                              {statusLabel(w.status)}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="p-6">
+                          <h3 className="text-2xl font-bold text-gray-800 mb-3">{w.name}</h3>
+                          <div className="flex gap-4 text-sm text-gray-500 mb-4 font-medium">
+                            <span>{w.district}</span>
+                            <span>{w.areaHa}</span>
+                          </div>
+                          <p className="text-gray-600 mb-6 line-clamp-2">{w.description}</p>
+                          <button className="w-full bg-[#E8F5F0] text-[#1A7A5E] py-3 rounded-xl font-bold hover:bg-[#1A7A5E] hover:text-white transition-colors">
+                            Ver Ficha Completa
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="bg-white min-h-screen py-12 animate-fade-in">
+                <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+                  <button onClick={() => setSelectedWetland(null)} className="mb-8 text-[#1A7A5E] font-bold text-lg hover:underline">
+                    &larr; Volver al Directorio
+                  </button>
+                  <div className="bg-white rounded-3xl overflow-hidden shadow-xl border border-gray-100">
+                    <div className="relative h-96 bg-gray-200 overflow-hidden">
+                      <img src={selectedWetland.imageUrl} alt={selectedWetland.name} className="w-full h-full object-cover"
+                        onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1542224566-6e85f2e6772f?auto=format&fit=crop&w=1200&q=80'; }} />
+                      <div className={`absolute top-8 right-8 px-6 py-3 rounded-full text-lg font-bold text-white shadow-lg ${statusColor(selectedWetland.status)}`}>
+                        {statusLabel(selectedWetland.status)}
+                      </div>
+                    </div>
+                    <div className="p-12">
+                      <h1 className="text-5xl font-extrabold text-gray-900 mb-4">{selectedWetland.name}</h1>
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mb-10 py-6 border-y border-gray-200">
+                        <div>
+                          <p className="text-sm text-gray-500 font-bold uppercase">Localidad</p>
+                          <p className="text-xl font-bold text-gray-900">{selectedWetland.district}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-gray-500 font-bold uppercase">Area</p>
+                          <p className="text-xl font-bold text-gray-900">{selectedWetland.areaHa}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-gray-500 font-bold uppercase">Tipo</p>
+                          <p className="text-xl font-bold text-gray-900">{selectedWetland.wetlandType}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-gray-500 font-bold uppercase">Estado</p>
+                          <p className="text-xl font-bold text-[#1A7A5E]">{statusLabel(selectedWetland.status)}</p>
+                        </div>
+                      </div>
+                      <div className="space-y-8">
+                        <div>
+                          <h2 className="text-2xl font-bold text-gray-900 mb-4">Descripcion General</h2>
+                          <p className="text-lg text-gray-700 leading-relaxed">{selectedWetland.fullDescription}</p>
+                        </div>
+                        <div>
+                          <h2 className="text-2xl font-bold text-gray-900 mb-4">Biodiversidad</h2>
+                          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                            {selectedWetland.biodiversity.split(',').map((item, idx) => (
+                              <div key={idx} className="bg-[#E8F5F0] px-4 py-3 rounded-xl">
+                                <p className="text-gray-900 font-semibold">{item.trim()}</p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                        <div>
+                          <h2 className="text-2xl font-bold text-gray-900 mb-4">Amenazas Principales</h2>
+                          <div className="bg-red-50 border-l-4 border-red-600 p-6 rounded-lg">
+                            <p className="text-red-700 text-lg font-semibold">{selectedWetland.threats}</p>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="mt-12 flex flex-col sm:flex-row gap-4">
+                        <button onClick={() => setCurrentView('map')} className="flex-1 bg-[#1A7A5E] text-gray-900 py-4 px-6 rounded-xl font-bold hover:bg-[#2E9E6B] transition-all shadow-lg">
+                          Ver en Mapa
+                        </button>
+                        <button onClick={() => setCurrentView('report')} className="flex-1 bg-red-500 text-white py-4 px-6 rounded-xl font-bold hover:bg-red-600 transition-all shadow-lg">
+                          Reportar Problema
+                        </button>
+                        <button onClick={() => setSelectedWetland(null)} className="flex-1 bg-gray-200 text-gray-900 py-4 px-6 rounded-xl font-bold hover:bg-gray-300 transition-all">
+                          &larr; Atras
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </>
+        );
+      };
+
+      const FloraFaunaDirectory = ({ species, isLoggedIn, setCurrentView }) => {
+        const [filter, setFilter] = useState('all');
+        const [selectedSpecies, setSelectedSpecies] = useState(null);
+
+        const filteredItems = filter === 'all' ? species : species.filter(i => i.type === filter);
+
+        return (
+          <div className="bg-white min-h-screen py-12 animate-fade-in">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="text-center mb-12">
+                <h1 className="text-4xl font-extrabold text-[#1A7A5E] mb-4">Directorio de Flora y Fauna</h1>
+                <p className="text-xl text-gray-600 max-w-3xl mx-auto">Conoce la rica biodiversidad que habita en nuestros humedales. Especies únicas que dependen de nuestro cuidado.</p>
+                {isLoggedIn && (
+                  <button onClick={() => setCurrentView('addspecies')}
+                    className="mt-6 inline-block bg-[#1A7A5E] text-gray-900 px-6 py-2 rounded-full font-bold hover:bg-[#2E9E6B] transition-all shadow-md">
+                    + Agregar especie
+                  </button>
+                )}
+              </div>
+              <div className="flex justify-center gap-4 mb-12 flex-wrap">
+                <button onClick={() => { setFilter('all'); setSelectedSpecies(null); }} className={`px-6 py-2 rounded-full font-bold transition-colors ${filter === 'all' ? 'bg-[#1A7A5E] text-gray-900' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>Todos</button>
+                <button onClick={() => { setFilter('fauna'); setSelectedSpecies(null); }} className={`px-6 py-2 rounded-full font-bold transition-colors ${filter === 'fauna' ? 'bg-[#1A7A5E] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>Fauna</button>
+                <button onClick={() => { setFilter('flora'); setSelectedSpecies(null); }} className={`px-6 py-2 rounded-full font-bold transition-colors ${filter === 'flora' ? 'bg-[#1A7A5E] text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}>Flora</button>
+              </div>
+
+              {selectedSpecies ? (
+                <div className="bg-gray-50 rounded-3xl p-8 mb-8 animate-fade-in border border-gray-200">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+                    <img src={selectedSpecies.imageUrl} alt={selectedSpecies.commonName} className="w-full h-96 object-cover rounded-2xl shadow-lg"
+                      onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1542224566-6e85f2e6772f?auto=format&fit=crop&w=800&q=80'; }} />
+                    <div>
+                      <button onClick={() => setSelectedSpecies(null)} className="text-[#1A7A5E] font-bold mb-4 hover:underline">&larr; Volver al directorio</button>
+                      <h2 className="text-4xl font-extrabold text-gray-900 mb-2">{selectedSpecies.commonName}</h2>
+                      <p className="text-lg italic text-gray-500 mb-4">{selectedSpecies.scientificName}</p>
+                      <div className={`inline-flex items-center px-4 py-2 rounded-full font-bold mb-6 ${selectedSpecies.isEndangered ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}`}>
+                        {selectedSpecies.isEndangered ? 'En Peligro' : 'Estable'} - {selectedSpecies.conservationStatus}
+                      </div>
+                      <div className="space-y-4">
+                        <div>
+                          <h4 className="font-bold text-gray-900 mb-2">Descripcion</h4>
+                          <p className="text-gray-700">{selectedSpecies.description}</p>
+                        </div>
+                        <div>
+                          <h4 className="font-bold text-gray-900 mb-2">Tipo</h4>
+                          <p className="text-gray-700 capitalize">{selectedSpecies.type === 'fauna' ? 'Animal' : 'Planta'}</p>
+                        </div>
+                        {selectedSpecies.isEndangered && (
+                          <div className="bg-red-50 border-l-4 border-red-600 p-4 rounded">
+                            <p className="text-red-700 font-bold">Esta especie esta en peligro</p>
+                            <p className="text-red-600 text-sm mt-2">Requiere proteccion inmediata y restauracion de su habitat.</p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-10">
+                  {filteredItems.map(item => (
+                    <div key={item.id} onClick={() => setSelectedSpecies(item)} className="flex flex-col items-center text-center group cursor-pointer transition-all transform hover:scale-105">
+                      <div className="relative w-48 h-48 mb-6 rounded-full overflow-hidden shadow-xl border-4 border-white group-hover:border-[#E8F5F0] transition-colors">
+                        <img src={item.imageUrl} alt={item.commonName} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                        <div className={`absolute bottom-0 w-full py-1 text-xs font-bold text-white uppercase tracking-wider ${item.type === 'flora' ? 'bg-[#2E9E6B]' : 'bg-[#F5A623]'}`}>
+                          {item.type}
+                        </div>
+                      </div>
+                      <h3 className="text-2xl font-bold text-gray-800 mb-1 group-hover:text-[#1A7A5E] transition-colors">{item.commonName}</h3>
+                      <p className="text-sm italic text-gray-500 mb-3">{item.scientificName}</p>
+                      <span className={`px-3 py-1 rounded-full text-xs font-bold mb-3 ${item.isEndangered ? 'bg-red-100 text-red-700' : item.conservationStatus === 'Invasive' ? 'bg-yellow-100 text-yellow-700' : 'bg-gray-100 text-gray-700'}`}>
+                        {item.conservationStatus}
+                      </span>
+                      <p className="text-gray-600 text-sm max-w-xs">{item.description}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      };
+
+      const AddSpecies = ({ setCurrentView, onCreated }) => {
+        const [commonName, setCommonName] = useState('');
+        const [scientificName, setScientificName] = useState('');
+        const [type, setType] = useState('fauna');
+        const [conservationStatus, setConservationStatus] = useState('');
+        const [description, setDescription] = useState('');
+        const [imageUrl, setImageUrl] = useState('');
+        const [isEndangered, setIsEndangered] = useState(false);
+        const [loading, setLoading] = useState(false);
+        const [error, setError] = useState('');
+        const [success, setSuccess] = useState('');
+
+        const inputClass = "w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 transition-all";
+        const labelClass = "block text-sm font-bold text-gray-700 mb-1";
+
+        const handleSubmit = async (e) => {
+          e.preventDefault();
+          if (!commonName.trim() || !description.trim()) { setError('Nombre común y descripción son obligatorios'); return; }
+          setLoading(true); setError('');
+          try {
+            const res = await fetch(`${API_URL}/species`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ commonName, scientificName, type, conservationStatus, description, imageUrl, isEndangered })
+            });
+            if (res.status === 201) {
+              setSuccess('Especie registrada exitosamente.');
+              onCreated();
+              setTimeout(() => setCurrentView('florafauna'), 1500);
+            } else {
+              const data = await res.json();
+              setError(data.error || 'Error al registrar la especie');
+            }
+          } catch {
+            setError('No se pudo conectar al servidor');
+          } finally {
+            setLoading(false);
+          }
+        };
+
+        return (
+          <div className="bg-white min-h-screen py-12 animate-fade-in">
+            <div className="max-w-2xl mx-auto px-4">
+              <button onClick={() => setCurrentView('florafauna')} className="text-[#1A7A5E] font-bold mb-6 hover:underline">&larr; Volver al directorio</button>
+              <div className="bg-white rounded-3xl shadow-xl border border-gray-100 p-8">
+                <h1 className="text-3xl font-extrabold text-[#1A7A5E] mb-2">Registrar nueva especie</h1>
+                <p className="text-gray-500 mb-8">Agrega una especie de fauna o flora observada en los humedales de Bogotá.</p>
+
+                <form onSubmit={handleSubmit} className="space-y-5">
+                  {error && <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm font-medium">{error}</div>}
+                  {success && <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-xl text-sm font-medium">{success}</div>}
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div>
+                      <label className={labelClass}>Nombre común *</label>
+                      <input type="text" value={commonName} onChange={e => setCommonName(e.target.value)} placeholder="Ej: Garza del ganado" className={inputClass} />
+                    </div>
+                    <div>
+                      <label className={labelClass}>Nombre científico</label>
+                      <input type="text" value={scientificName} onChange={e => setScientificName(e.target.value)} placeholder="Ej: Bubulcus ibis" className={inputClass} />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div>
+                      <label className={labelClass}>Tipo *</label>
+                      <select value={type} onChange={e => setType(e.target.value)} className={inputClass}>
+                        <option value="fauna">Fauna (Animal)</option>
+                        <option value="flora">Flora (Planta)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className={labelClass}>Estado de conservación</label>
+                      <input type="text" value={conservationStatus} onChange={e => setConservationStatus(e.target.value)} placeholder="Ej: Vulnerable, En Peligro" className={inputClass} />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className={labelClass}>Descripción *</label>
+                    <textarea value={description} onChange={e => setDescription(e.target.value)} rows="4"
+                      placeholder="Descripción de la especie, su comportamiento, hábitat y rol ecológico..."
+                      className={inputClass + " resize-none"} />
+                  </div>
+
+                  <div>
+                    <label className={labelClass}>URL de imagen (opcional)</label>
+                    <input type="url" value={imageUrl} onChange={e => setImageUrl(e.target.value)} placeholder="https://..." className={inputClass} />
+                  </div>
+
+                  <div className="flex items-center gap-3 p-4 bg-red-50 rounded-xl border border-red-100">
+                    <input type="checkbox" id="endangered" checked={isEndangered} onChange={e => setIsEndangered(e.target.checked)}
+                      className="w-5 h-5 accent-red-600" />
+                    <label htmlFor="endangered" className="text-sm font-bold text-red-700 cursor-pointer">
+                      Esta especie está en peligro de extinción
+                    </label>
+                  </div>
+
+                  <button type="submit" disabled={loading}
+                    className="w-full bg-[#1A7A5E] text-gray-900 font-bold py-3 rounded-xl hover:bg-[#2E9E6B] transition-all shadow-lg disabled:opacity-50">
+                    {loading ? 'Guardando...' : 'Registrar especie'}
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      const InteractiveMap = ({ wetlands, setCurrentView, setSelectedWetlandFromMap }) => {
+        const [selectedWetland, setSelectedWetland] = useState(null);
+        const mapRef = React.useRef(null);
+        const leafletMapRef = React.useRef(null);
+
+        useEffect(() => {
+          if (!mapRef.current || !window.L) return;
+          if (!leafletMapRef.current) {
+            try {
+              leafletMapRef.current = window.L.map(mapRef.current).setView([4.7110, -74.0721], 11);
+              window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap contributors',
+                maxZoom: 19
+              }).addTo(leafletMapRef.current);
+            } catch (e) {
+              return;
+            }
+          }
+          try {
+            wetlands.forEach(w => {
+              const color = w.status === 'good' ? '#2E9E6B' : w.status === 'threatened' ? '#F5A623' : '#E05A5A';
+              const marker = window.L.circleMarker([w.latitude, w.longitude], {
+                radius: 12, fillColor: color, color: '#fff', weight: 3, opacity: 1, fillOpacity: 0.8
+              }).addTo(leafletMapRef.current);
+              marker.bindPopup(`<strong>${w.name}</strong><br/>${w.areaHa}`);
+              marker.on('click', () => setSelectedWetland(w));
+            });
+          } catch (e) { }
+          return () => {
+            if (leafletMapRef.current) {
+              try { leafletMapRef.current.remove(); leafletMapRef.current = null; } catch (e) { }
+            }
+          };
+        }, [wetlands]);
+
+        return (
+          <div className="flex flex-col md:flex-row h-[calc(100vh-64px)] animate-fade-in bg-white">
+            <div className="w-full md:w-96 bg-white border-r border-gray-200 flex flex-col h-full z-10 shadow-2xl">
+              <div className="p-6 border-b border-gray-100 bg-gray-50">
+                <h2 className="text-2xl font-black mb-2 text-[#1A7A5E]">Mapa Interactivo</h2>
+                <p className="text-sm text-gray-600">Haz clic en los marcadores para ver informacion detallada.</p>
+              </div>
+              <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-gray-50/50">
+                {wetlands.map(w => (
+                  <div key={w.id} onClick={() => setSelectedWetland(w)}
+                    className={`p-4 border rounded-2xl cursor-pointer transition-all ${selectedWetland?.id === w.id ? 'border-[#1A7A5E] bg-[#E8F5F0] shadow-md' : 'border-gray-100 bg-white hover:border-[#2E9E6B] hover:shadow-sm'}`}>
+                    <div className="flex justify-between items-start mb-2">
+                      <h4 className="font-bold text-gray-800">{w.name}</h4>
+                      <span className={`px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wider text-white ${statusColor(w.status)}`}>
+                        {statusLabel(w.status)}
+                      </span>
+                    </div>
+                    <p className="text-sm text-gray-500">{w.district}</p>
+                    <p className="text-xs text-gray-400 mt-1">{w.areaHa}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="flex-1 relative overflow-hidden bg-white" style={{ zIndex: 0 }}>
+              <div ref={mapRef} style={{ width: '100%', height: '100%', position: 'absolute', top: 0, left: 0, zIndex: 1 }}></div>
+              {selectedWetland && (
+                <div className="absolute bottom-6 left-6 right-6 md:left-auto md:w-96 bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden animate-fade-in" style={{ zIndex: 1000 }}>
+                  <div className="h-32 relative bg-gray-200">
+                    <button onClick={() => setSelectedWetland(null)} className="absolute top-2 right-2 p-1 bg-black/50 text-white rounded-full hover:bg-black/70 z-10 w-8 h-8 flex items-center justify-center font-bold">
+                      X
+                    </button>
+                    <img src={selectedWetland.imageUrl} alt={selectedWetland.name} className="w-full h-full object-cover" onError={(e) => { e.target.style.display = 'none'; }} />
+                  </div>
+                  <div className="p-5">
+                    <h3 className="text-xl font-bold text-gray-900 mb-1">{selectedWetland.name}</h3>
+                    <p className="text-sm text-gray-500 mb-2">{selectedWetland.district} - {selectedWetland.areaHa}</p>
+                    <p className="text-gray-700 text-sm mb-4 line-clamp-2">{selectedWetland.description}</p>
+                    <div className="flex gap-2">
+                      <button className="flex-1 bg-[#1A7A5E] text-gray-600 py-2 rounded-lg text-sm font-bold hover:bg-[#2E9E6B] shadow-md border border-[#0F5843]"
+                        onClick={() => { setSelectedWetlandFromMap(selectedWetland); setCurrentView('wetlands'); }}>
+                        Ficha Completa
+                      </button>
+                      <button className="flex-1 bg-red-500 text-white border border-red-700 py-2 rounded-lg text-sm font-bold hover:bg-red-600 shadow-md"
+                        onClick={() => { setCurrentView('report'); setSelectedWetland(null); }}>
+                        Reportar
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+              <div className="absolute top-4 right-4 bg-gray-900 p-4 rounded-2xl shadow-lg border border-gray-700" style={{ zIndex: 999 }}>
+                <h4 className="text-xs font-black text-white mb-3 uppercase tracking-widest">Estado</h4>
+                <div className="space-y-3 text-sm font-bold">
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
+                    <div style={{
+                      width: '16px',
+                      height: '16px',
+                      backgroundColor: '#2ECC71',
+                      borderRadius: '50%',
+                      flexShrink: 0
+                    }}></div>
+                    <span style={{ color: '#E8F5F0', fontSize: '14px' }}>Conservado</span>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <div
+                      className="rounded-full flex-shrink-0"
+                      style={{
+                        width: '16px',
+                        height: '16px',
+                        backgroundColor: '#F5A623',
+                        display: 'block'
+                      }}
+                    ></div>
+                    <span className="text-yellow-100">Amenazado</span>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <div
+                      className="rounded-full flex-shrink-0"
+                      style={{
+                        width: '16px',
+                        height: '16px',
+                        backgroundColor: '#E05A5A',
+                        display: 'block'
+                      }}
+                    ></div>
+                    <span className="text-red-100">Crítico</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      const LoginPage = ({ setCurrentView, setIsLoggedIn, setUserName, setUserEmail }) => {
+        const [mode, setMode] = useState('login');
+        const [name, setName] = useState('');
+        const [email, setEmail] = useState('');
+        const [password, setPassword] = useState('');
+        const [error, setError] = useState('');
+        const [success, setSuccess] = useState('');
+        const [loading, setLoading] = useState(false);
+
+        const resetFields = () => { setName(''); setEmail(''); setPassword(''); setError(''); setSuccess(''); };
+
+        const handleLogin = async (e) => {
+          e.preventDefault();
+          if (!email || !password) { setError('Completa todos los campos'); return; }
+          setLoading(true);
+          setError('');
+          try {
+            const res = await fetch(`${API_URL}/users/login`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ email, password })
+            });
+            if (res.ok) {
+              const user = await res.json();
+              localStorage.setItem('user', JSON.stringify(user));
+              setUserName(user.name);
+              setUserEmail(user.email);
+              setIsLoggedIn(true);
+              setCurrentView('home');
+            } else {
+              setError('Email o contrasena incorrectos');
+            }
+          } catch {
+            setError('No se pudo conectar al servidor');
+          } finally {
+            setLoading(false);
+          }
+        };
+
+        const handleRegister = async (e) => {
+          e.preventDefault();
+          if (!name || !email || !password) { setError('Completa todos los campos'); return; }
+          if (password.length < 6) { setError('La contrasena debe tener al menos 6 caracteres'); return; }
+          setLoading(true);
+          setError('');
+          try {
+            const res = await fetch(`${API_URL}/users/register`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ name, email, password })
+            });
+            if (res.status === 201) {
+              setSuccess('Cuenta creada. Ahora puedes iniciar sesion.');
+              setMode('login');
+              setName('');
+              setPassword('');
+            } else if (res.status === 409) {
+              setError('Ese email ya esta registrado');
+            } else {
+              setError('Error al crear la cuenta');
+            }
+          } catch {
+            setError('No se pudo conectar al servidor');
+          } finally {
+            setLoading(false);
+          }
+        };
+
+        return (
+          <div className="min-h-[calc(100vh-64px)] bg-gradient-to-br from-[#1A7A5E] to-[#2E9E6B] flex items-center justify-center p-4 animate-fade-in">
+            <div className="w-full max-w-md">
+              <div className="bg-white rounded-3xl shadow-2xl p-8">
+                <div className="text-center mb-6">
+                  <h1 className="text-3xl font-extrabold text-gray-900 mb-1">HumedalesVivos</h1>
+                  <p className="text-gray-500 text-sm">{mode === 'login' ? 'Inicia sesion en tu cuenta' : 'Crea una cuenta nueva'}</p>
+                </div>
+
+                <div className="flex rounded-xl overflow-hidden border border-gray-200 mb-6">
+                  <button onClick={() => { setMode('login'); resetFields(); }}
+                    className={"flex-1 py-2 text-sm font-bold transition-all " + (mode === 'login' ? 'bg-[#1A7A5E] text-gray-900' : 'bg-white text-gray-600 hover:bg-gray-50')}>
+                    Iniciar Sesion
+                  </button>
+                  <button onClick={() => { setMode('register'); resetFields(); }}
+                    className={"flex-1 py-2 text-sm font-bold transition-all " + (mode === 'register' ? 'bg-[#1A7A5E] text-gray-900' : 'bg-white text-gray-600 hover:bg-gray-50')}>
+                    Registrarse
+                  </button>
+                </div>
+
+                <form onSubmit={mode === 'login' ? handleLogin : handleRegister} className="space-y-4">
+                  {error && <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm font-medium">{error}</div>}
+                  {success && <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-xl text-sm font-medium">{success}</div>}
+                  {mode === 'register' && (
+                    <div>
+                      <label className="block text-sm font-bold text-gray-700 mb-1">Nombre completo</label>
+                      <input type="text" value={name} onChange={(e) => { setName(e.target.value); setError(''); }}
+                        placeholder="Tu nombre" className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 transition-all" />
+                    </div>
+                  )}
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-1">Email</label>
+                    <input type="email" value={email} onChange={(e) => { setEmail(e.target.value); setError(''); }}
+                      placeholder="tu@email.com" className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 transition-all" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-1">Contrasena</label>
+                    <input type="password" value={password} onChange={(e) => { setPassword(e.target.value); setError(''); }}
+                      placeholder={mode === 'register' ? 'Minimo 6 caracteres' : 'Tu contrasena'} className="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 transition-all" />
+                  </div>
+                  <button type="submit" disabled={loading}
+                    className="w-full bg-[#1A7A5E] text-gray-900 font-bold py-3 rounded-xl hover:bg-[#2E9E6B] transition-all shadow-lg disabled:opacity-50">
+                    {loading ? 'Cargando...' : (mode === 'login' ? 'Iniciar Sesion' : 'Crear Cuenta')}
+                  </button>
+                </form>
+
+                {mode === 'login' && (
+                  <div className="mt-4">
+                    <button onClick={() => { setEmail('demo@bogota.env'); setPassword('demo123'); setError(''); setSuccess(''); }}
+                      className="w-full bg-gray-100 text-gray-600 text-sm font-medium py-2 rounded-xl hover:bg-gray-200 transition-all">
+                      Usar cuenta demo
+                    </button>
+                  </div>
+                )}
+              </div>
+              <button onClick={() => setCurrentView('home')}
+                className="w-full mt-4 bg-white bg-opacity-20 text-gray-900 font-bold py-3 rounded-lg hover:bg-opacity-30 transition-colors">
+                &larr; Volver al inicio
+              </button>
+            </div>
+          </div>
+        );
+      };
+
+      const CitizenReport = ({ wetlands, isLoggedIn, setCurrentView, userEmail }) => {
+        const [step, setStep] = useState(1);
+        const [threatType, setThreatType] = useState('');
+        const [selectedWetlandId, setSelectedWetlandId] = useState('');
+        const [description, setDescription] = useState('');
+        const [contactName, setContactName] = useState('');
+        const [contactPhone, setContactPhone] = useState('');
+        const [contactEmail, setContactEmail] = useState(userEmail || '');
+        const [submitted, setSubmitted] = useState(false);
+        const [trackingNumber, setTrackingNumber] = useState('');
+        const [loading, setLoading] = useState(false);
+        const [submitError, setSubmitError] = useState('');
+
+        const threatOptions = [
+          { id: 'pollution', label: 'Contaminacion de agua' },
+          { id: 'invasion', label: 'Invasion de ronda' },
+          { id: 'trash', label: 'Arrojo de residuos' },
+          { id: 'construction', label: 'Construccion ilegal' },
+          { id: 'fire', label: 'Incendio/Sequia' },
+          { id: 'other', label: 'Otra amenaza' }
+        ];
+
+        const handleSubmit = async () => {
+          setLoading(true);
+          setSubmitError('');
+          try {
+            const res = await fetch(`${API_URL}/reports`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                wetlandId: parseInt(selectedWetlandId),
+                threatType,
+                description,
+                contactName,
+                contactEmail,
+                contactPhone: contactPhone || null
+              })
+            });
+            if (res.ok) {
+              const data = await res.json();
+              setTrackingNumber(data.trackingNumber);
+              setSubmitted(true);
+            } else {
+              setSubmitError('Error al enviar el reporte. Intenta nuevamente.');
+            }
+          } catch {
+            setSubmitError('No se pudo conectar al servidor. Verifica tu conexion.');
+          } finally {
+            setLoading(false);
+          }
+        };
+
+        const resetForm = () => {
+          setSubmitted(false); setStep(1); setThreatType(''); setSelectedWetlandId('');
+          setDescription(''); setContactName(''); setContactPhone(''); setSubmitError('');
+        };
+
+        if (!isLoggedIn) {
+          return (
+            <div className="min-h-[calc(100vh-64px)] bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center p-4 animate-fade-in">
+              <div className="text-center">
+                <h2 className="text-3xl font-extrabold text-gray-900 mb-4">Sesion Requerida</h2>
+                <p className="text-gray-600 mb-8 max-w-md">Debes iniciar sesion para hacer reportes ciudadanos sobre amenazas a los humedales.</p>
+                <button onClick={() => setCurrentView('login')} className="bg-[#1A7A5E] text-gray-900 px-8 py-4 rounded-xl font-bold hover:bg-[#2E9E6B] shadow-lg inline-flex items-center">
+                  Iniciar Sesion
+                </button>
+              </div>
+            </div>
+          );
+        }
+
+        if (submitted) {
+          return (
+            <div className="min-h-[calc(100vh-64px)] bg-gradient-to-br from-green-50 to-green-100 flex items-center justify-center p-4 animate-fade-in">
+              <div className="text-center">
+                <h2 className="text-4xl font-extrabold text-gray-900 mb-4">Reporte Enviado</h2>
+                <p className="text-gray-700 mb-8 max-w-md text-lg">Tu denuncia ha sido registrada en la base de datos. Los administradores la validaran en 24-48 horas.</p>
+                <div className="bg-white p-6 rounded-2xl shadow-lg mb-8 max-w-md">
+                  <p className="text-sm text-gray-600 mb-2">Numero de Seguimiento:</p>
+                  <p className="text-2xl font-black text-[#1A7A5E]">{trackingNumber}</p>
+                </div>
+                <div className="flex gap-4 justify-center">
+                  <button onClick={resetForm} className="bg-[#1A7A5E] text-gray-900 px-8 py-4 rounded-xl font-bold hover:bg-[#2E9E6B] shadow-lg">
+                    Nuevo Reporte
+                  </button>
+                  <button onClick={() => setCurrentView('myreports')} className="bg-white border-2 border-[#1A7A5E] text-[#1A7A5E] px-8 py-4 rounded-xl font-bold hover:bg-[#E8F5F0]">
+                    Ver Mis Reportes
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        return (
+          <div className="max-w-4xl mx-auto px-4 py-16 animate-fade-in">
+            <div className="text-center mb-12">
+              <h1 className="text-4xl font-extrabold mb-4 text-gray-900">Reporte Ciudadano de Amenazas</h1>
+              <p className="text-gray-600 text-xl max-w-2xl mx-auto">Documenta y alerta a las autoridades sobre amenazas a los humedales en tiempo real.</p>
+            </div>
+            <div className="bg-white rounded-3xl shadow-2xl border border-gray-100 overflow-hidden">
+              <div className="bg-gray-50 px-8 py-6 border-b border-gray-100">
+                <div className="flex gap-3 mb-4">
+                  {[1, 2, 3].map(i => (
+                    <div key={i} className={`flex-1 h-2 rounded-full transition-colors ${step >= i ? 'bg-[#1A7A5E]' : 'bg-gray-200'}`}></div>
+                  ))}
+                </div>
+                <span className="text-sm font-bold text-gray-500 uppercase tracking-widest">Paso {step} de 3</span>
+              </div>
+              <div className="p-8 md:p-12">
+                {step === 1 && (
+                  <div className="animate-fade-in">
+                    <h3 className="text-2xl font-bold mb-8 text-gray-800">Que tipo de amenaza identificaste?</h3>
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
+                      {threatOptions.map((t) => (
+                        <div key={t.id} onClick={() => setThreatType(t.id)}
+                          className={`border-2 rounded-2xl p-4 text-center cursor-pointer transition-all ${threatType === t.id ? 'border-[#1A7A5E] bg-[#E8F5F0]' : 'border-gray-200 hover:border-[#1A7A5E] hover:bg-gray-50'}`}>
+                          <span className={`font-bold text-sm block py-4 ${threatType === t.id ? 'text-[#1A7A5E]' : 'text-gray-700'}`}>{t.label}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="flex justify-end gap-4">
+                      <button onClick={() => setCurrentView('home')} className="text-gray-700 font-bold px-8 py-4 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors">Cancelar</button>
+                      <button onClick={() => threatType && setStep(2)} disabled={!threatType}
+                        className="bg-[#1A7A5E] text-gray-900 px-8 py-4 rounded-xl font-bold hover:bg-[#2E9E6B] shadow-lg disabled:opacity-50 disabled:cursor-not-allowed">
+                        Continuar
+                      </button>
+                    </div>
+                  </div>
+                )}
+                {step === 2 && (
+                  <div className="animate-fade-in">
+                    <h3 className="text-2xl font-bold mb-8 text-gray-800">Detalles del Reporte</h3>
+                    <div className="space-y-6">
+                      <div>
+                        <label className="block text-base font-bold text-gray-700 mb-3">Humedal afectado *</label>
+                        <select value={selectedWetlandId} onChange={(e) => setSelectedWetlandId(e.target.value)}
+                          className="w-full p-4 bg-white border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1A7A5E] transition-colors text-lg">
+                          <option value="">Selecciona un humedal...</option>
+                          {wetlands.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-base font-bold text-gray-700 mb-3">Descripcion detallada *</label>
+                        <textarea rows="5" value={description} onChange={(e) => setDescription(e.target.value)}
+                          className="w-full p-4 bg-white border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1A7A5E] transition-colors text-lg"
+                          placeholder="Describe que esta sucediendo, cuando lo viste, y otros detalles relevantes...">
+                        </textarea>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-base font-bold text-gray-700 mb-3">Tu Nombre *</label>
+                          <input type="text" value={contactName} onChange={(e) => setContactName(e.target.value)}
+                            className="w-full p-4 bg-white border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1A7A5E] transition-colors"
+                            placeholder="Nombre completo" />
+                        </div>
+                        <div>
+                          <label className="block text-base font-bold text-gray-700 mb-3">Telefono (Opcional)</label>
+                          <input type="tel" value={contactPhone} onChange={(e) => setContactPhone(e.target.value)}
+                            className="w-full p-4 bg-white border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1A7A5E] transition-colors"
+                            placeholder="+57 3XX XXX XXXX" />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-base font-bold text-gray-700 mb-3">Email de Contacto *</label>
+                        <input type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)}
+                          className="w-full p-4 bg-white border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1A7A5E] transition-colors"
+                          placeholder="tu@email.com" />
+                      </div>
+                    </div>
+                    <div className="mt-10 flex justify-between gap-4">
+                      <button onClick={() => setStep(1)} className="text-gray-700 font-bold px-8 py-4 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors">&larr; Atras</button>
+                      <button onClick={() => selectedWetlandId && description && contactName && contactEmail && setStep(3)}
+                        disabled={!selectedWetlandId || !description || !contactName || !contactEmail}
+                        className="bg-[#1A7A5E] text-gray-900 px-8 py-4 rounded-xl font-bold hover:bg-[#2E9E6B] shadow-lg disabled:opacity-50 disabled:cursor-not-allowed">
+                        Revisar
+                      </button>
+                    </div>
+                  </div>
+                )}
+                {step === 3 && (
+                  <div className="animate-fade-in text-center py-4">
+                    <h3 className="text-3xl font-extrabold mb-4 text-gray-900">Revisar Reporte</h3>
+                    <div className="bg-gray-50 rounded-2xl p-8 text-left mb-8 space-y-4">
+                      <div><p className="text-xs font-bold text-gray-500 uppercase">Tipo de Amenaza</p><p className="text-lg font-bold text-gray-900">{threatType}</p></div>
+                      <div><p className="text-xs font-bold text-gray-500 uppercase">Humedal Afectado</p><p className="text-lg font-bold text-gray-900">{wetlands.find(w => w.id == selectedWetlandId)?.name}</p></div>
+                      <div><p className="text-xs font-bold text-gray-500 uppercase">Descripcion</p><p className="text-gray-700">{description}</p></div>
+                      <div><p className="text-xs font-bold text-gray-500 uppercase">Reportado por</p><p className="text-gray-700">{contactName} ({contactEmail})</p></div>
+                    </div>
+                    {submitError && <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm font-medium mb-4">{submitError}</div>}
+                    <div className="flex flex-col sm:flex-row justify-center gap-4 mb-4">
+                      <button onClick={() => setStep(2)} className="text-gray-600 font-bold px-8 py-4 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors">&larr; Editar</button>
+                      <button onClick={handleSubmit} disabled={loading}
+                        className="bg-[#E05A5A] text-white px-10 py-4 rounded-xl font-extrabold hover:bg-red-600 shadow-xl flex items-center justify-center transition-transform hover:scale-105 disabled:opacity-50">
+                        {loading ? 'Enviando...' : 'Enviar Alerta'}
+                      </button>
+                    </div>
+                    <p className="text-xs text-gray-500">Los administradores validaran este reporte en 24-48 horas</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      const MyReports = ({ isLoggedIn, setCurrentView, userEmail }) => {
+        const [reports, setReports] = useState([]);
+        const [loading, setLoading] = useState(true);
+        const [error, setError] = useState('');
+
+        const loadReports = async () => {
+          setLoading(true);
+          try {
+            const res = await fetch(`${API_URL}/reports?email=${encodeURIComponent(userEmail)}`);
+            if (res.ok) {
+              const data = await res.json();
+              setReports(data);
+            } else {
+              setError('Error al cargar los reportes');
+            }
+          } catch {
+            setError('No se pudo conectar al servidor');
+          } finally {
+            setLoading(false);
+          }
+        };
+
+        useEffect(() => {
+          if (isLoggedIn && userEmail) loadReports();
+        }, [isLoggedIn, userEmail]);
+
+        const handleDelete = async (reportId) => {
+          if (!confirm('Confirmas que deseas eliminar este reporte?')) return;
+          try {
+            const res = await fetch(`${API_URL}/reports/${reportId}`, { method: 'DELETE' });
+            if (res.ok) setReports(prev => prev.filter(r => r.id !== reportId));
+          } catch {
+            alert('Error al eliminar el reporte');
+          }
+        };
+
+        const handleStatusChange = async (reportId, newStatus) => {
+          try {
+            const res = await fetch(`${API_URL}/reports/${reportId}/status`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ status: newStatus })
+            });
+            if (res.ok) {
+              setReports(prev => prev.map(r => r.id === reportId ? { ...r, status: newStatus } : r));
+            }
+          } catch {
+            alert('Error al actualizar el estado');
+          }
+        };
+
+        const statusBadgeColor = (s) => s === 'resolved' ? 'bg-green-100 text-green-700' : s === 'reviewing' ? 'bg-yellow-100 text-yellow-700' : 'bg-gray-100 text-gray-700';
+        const statusText = { pending: 'Pendiente', reviewing: 'En revision', resolved: 'Resuelto' };
+
+        if (!isLoggedIn) {
+          return (
+            <div className="min-h-[calc(100vh-64px)] flex items-center justify-center p-4">
+              <div className="text-center">
+                <h2 className="text-3xl font-extrabold text-gray-900 mb-4">Sesion Requerida</h2>
+                <button onClick={() => setCurrentView('login')} className="bg-[#1A7A5E] text-white px-8 py-4 rounded-xl font-bold hover:bg-[#2E9E6B] shadow-lg">
+                  Iniciar Sesion
+                </button>
+              </div>
+            </div>
+          );
+        }
+
+        return (
+          <div className="max-w-5xl mx-auto px-4 py-12 animate-fade-in">
+            <div className="flex justify-between items-center mb-10">
+              <div>
+                <h1 className="text-4xl font-extrabold text-gray-900">Mis Reportes</h1>
+                <p className="text-gray-600 mt-2">Gestiona los reportes que has enviado</p>
+              </div>
+              <button onClick={() => setCurrentView('report')}
+                className="bg-[#1A7A5E] text-gray-900 px-6 py-3 rounded-xl font-bold hover:bg-[#2E9E6B] shadow-lg transition-all">
+                + Nuevo Reporte
+              </button>
+            </div>
+
+            {loading && <div className="text-center py-20 text-gray-500 text-lg">Cargando reportes...</div>}
+            {error && <div className="bg-red-50 border border-red-200 text-red-700 px-6 py-4 rounded-xl text-sm font-medium">{error}</div>}
+
+            {!loading && !error && reports.length === 0 && (
+              <div className="text-center py-20 bg-white rounded-3xl shadow-lg border border-gray-100">
+                <h3 className="text-2xl font-bold text-gray-700 mb-4">No tienes reportes aun</h3>
+                <p className="text-gray-500 mb-6">Ayuda a proteger los humedales enviando tu primer reporte.</p>
+                <button onClick={() => setCurrentView('report')}
+                  className="bg-[#1A7A5E] text-gray-900 px-8 py-3 rounded-xl font-bold hover:bg-[#2E9E6B] shadow-lg">
+                  Crear Reporte
+                </button>
+              </div>
+            )}
+
+            <div className="space-y-6">
+              {reports.map(report => (
+                <div key={report.id} className="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 hover:shadow-xl transition-shadow">
+                  <div className="flex justify-between items-start mb-4 flex-wrap gap-4">
+                    <div>
+                      <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">{report.trackingNumber}</p>
+                      <h3 className="text-xl font-bold text-gray-900">{report.wetlandName}</h3>
+                      <p className="text-sm text-gray-500 mt-1 capitalize">{report.threatType} - {new Date(report.createdAt).toLocaleDateString('es-CO')}</p>
+                    </div>
+                    <span className={`px-3 py-1 rounded-full text-sm font-bold ${statusBadgeColor(report.status)}`}>
+                      {statusText[report.status]}
+                    </span>
+                  </div>
+
+                  <p className="text-gray-700 mb-4 line-clamp-2">{report.description}</p>
+
+                  <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t border-gray-100">
+                    <div className="flex items-center gap-2">
+                      <label className="text-sm font-bold text-gray-600">Estado:</label>
+                      <select
+                        value={report.status}
+                        onChange={(e) => handleStatusChange(report.id, e.target.value)}
+                        className="text-sm border border-gray-300 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#1A7A5E] bg-white">
+                        <option value="pending">Pendiente</option>
+                        <option value="reviewing">En revision</option>
+                        <option value="resolved">Resuelto</option>
+                      </select>
+                    </div>
+                    <button onClick={() => handleDelete(report.id)}
+                      className="sm:ml-auto bg-red-50 text-red-600 border border-red-200 px-5 py-2 rounded-lg text-sm font-bold hover:bg-red-100 transition-colors">
+                      Eliminar
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      };
+
+      function App() {
+        const [currentView, setCurrentView] = useState('home');
+        const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+        const [isLoggedIn, setIsLoggedIn] = useState(false);
+        const [userName, setUserName] = useState('');
+        const [userEmail, setUserEmail] = useState('');
+        const [selectedWetlandFromMap, setSelectedWetlandFromMap] = useState(null);
+        const [wetlands, setWetlands] = useState([]);
+        const [species, setSpecies] = useState([]);
+
+        useEffect(() => {
+          const savedUser = localStorage.getItem('user');
+          if (savedUser) {
+            try {
+              const user = JSON.parse(savedUser);
+              setUserName(user.name);
+              setUserEmail(user.email || '');
+              setIsLoggedIn(true);
+            } catch (e) { }
+          }
+        }, []);
+
+        const refreshSpecies = () => {
+          fetch(`${API_URL}/species`).then(r => r.json()).then(setSpecies).catch(() => { });
+        };
+
+        useEffect(() => {
+          Promise.all([
+            fetch(`${API_URL}/wetlands`).then(r => r.json()),
+            fetch(`${API_URL}/species`).then(r => r.json())
+          ]).then(([wData, sData]) => {
+            setWetlands(wData);
+            setSpecies(sData);
+          }).catch(() => {
+            setWetlands(FALLBACK_WETLANDS);
+            setSpecies(FALLBACK_SPECIES);
+          });
+        }, []);
+
+        const renderView = () => {
+          switch (currentView) {
+            case 'home': return <LandingPage setCurrentView={setCurrentView} />;
+            case 'map': return <InteractiveMap wetlands={wetlands} setCurrentView={setCurrentView} setSelectedWetlandFromMap={setSelectedWetlandFromMap} />;
+            case 'wetlands': return <WetlandsGallery wetlands={wetlands} setCurrentView={setCurrentView} initialWetland={selectedWetlandFromMap} setSelectedWetlandFromMap={setSelectedWetlandFromMap} />;
+            case 'florafauna': return <FloraFaunaDirectory species={species} isLoggedIn={isLoggedIn} setCurrentView={setCurrentView} />;
+            case 'addspecies': return <AddSpecies setCurrentView={setCurrentView} onCreated={refreshSpecies} />;
+            case 'report': return <CitizenReport wetlands={wetlands} isLoggedIn={isLoggedIn} setCurrentView={setCurrentView} userEmail={userEmail} />;
+            case 'myreports': return <MyReports isLoggedIn={isLoggedIn} setCurrentView={setCurrentView} userEmail={userEmail} />;
+            case 'login': return <LoginPage setCurrentView={setCurrentView} setIsLoggedIn={setIsLoggedIn} setUserName={setUserName} setUserEmail={setUserEmail} />;
+            default: return <LandingPage setCurrentView={setCurrentView} />;
+          }
+        };
+
+        return (
+          <div className="min-h-screen flex flex-col font-sans bg-gray-50 text-gray-900 selection:bg-[#1A7A5E] selection:text-white">
+            <Navbar
+              currentView={currentView}
+              setCurrentView={setCurrentView}
+              isMobileMenuOpen={isMobileMenuOpen}
+              setIsMobileMenuOpen={setIsMobileMenuOpen}
+              isLoggedIn={isLoggedIn}
+              setIsLoggedIn={setIsLoggedIn}
+              userName={userName}
+            />
+            <main className="flex-grow">
+              {renderView()}
+            </main>
+            {currentView !== 'map' && currentView !== 'login' && <Footer setCurrentView={setCurrentView} />}
+          </div>
+        );
+      }
+
+      ReactDOM.render(<App />, document.getElementById('root'));
+    } catch (error) {
+      document.getElementById('root').innerHTML = '<div class="min-h-screen flex items-center justify-center"><div class="text-center"><p class="text-red-600 font-bold">Error al cargar la aplicacion</p><p class="text-gray-600">' + error.message + '</p></div></div>';
+    }
+  </script>
+</body>
+
+</html>
